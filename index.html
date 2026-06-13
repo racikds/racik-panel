@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAT Control Panel</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #0a0e27;
+            font-family: 'Courier New', monospace;
+            color: #00ff9d;
+        }
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+        /* SIDEBAR */
+        .sidebar {
+            width: 250px;
+            background: #0d1128;
+            border-right: 1px solid #1a2040;
+            padding: 20px;
+        }
+        .logo {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 40px;
+            text-align: center;
+            color: #ff3e6c;
+            text-shadow: 0 0 5px #ff3e6c;
+        }
+        .tab-btn {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            background: transparent;
+            border: 1px solid #1a2040;
+            color: #8892b0;
+            font-family: inherit;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.2s;
+            text-align: left;
+        }
+        .tab-btn:hover {
+            background: #1a2040;
+            border-color: #00ff9d;
+        }
+        .tab-btn.active {
+            background: #1a2040;
+            border-color: #00ff9d;
+            color: #00ff9d;
+            box-shadow: 0 0 8px rgba(0,255,157,0.3);
+        }
+        /* MAIN */
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .header {
+            background: #0d1128;
+            padding: 15px 25px;
+            border-bottom: 1px solid #1a2040;
+            font-size: 14px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #0a0e27;
+        }
+        .tab-pane {
+            display: none;
+        }
+        .tab-pane.active-pane {
+            display: block;
+        }
+        /* TABELA */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 13px;
+        }
+        th, td {
+            border: 1px solid #1a2040;
+            padding: 8px 12px;
+            text-align: left;
+        }
+        th {
+            background: #0d1128;
+            color: #00ff9d;
+        }
+        tr:hover {
+            background: #0f132e;
+        }
+        /* KONSOLE */
+        .console-area {
+            background: #05070f;
+            border: 1px solid #1a2040;
+            height: 400px;
+            display: flex;
+            flex-direction: column;
+        }
+        .console-output {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            font-family: monospace;
+            font-size: 13px;
+            background: #010101;
+            color: #bbffcc;
+        }
+        .console-input-line {
+            display: flex;
+            border-top: 1px solid #1a2040;
+        }
+        .console-prefix {
+            background: #0d1128;
+            padding: 12px;
+            color: #00ff9d;
+        }
+        #consoleInput {
+            flex: 1;
+            background: #05070f;
+            border: none;
+            color: #00ff9d;
+            padding: 12px;
+            font-family: monospace;
+            font-size: 14px;
+            outline: none;
+        }
+        .btn-send {
+            background: #1a2040;
+            border: none;
+            color: #00ff9d;
+            padding: 0 20px;
+            cursor: pointer;
+        }
+        .status-badge {
+            color: #00ff9d;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 0.4; }
+            100% { opacity: 1; }
+        }
+        .error-log {
+            color: #ff5555;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="sidebar">
+        <div class="logo">🦾 RAT PANEL</div>
+        <button class="tab-btn active" data-tab="logs">📋 LOGI</button>
+        <button class="tab-btn" data-tab="passwords">🔑 HASŁA</button>
+        <button class="tab-btn" data-tab="victims">🎯 LISTA OFIAR</button>
+        <button class="tab-btn" data-tab="console">💻 KONSOLA</button>
+    </div>
+    <div class="main">
+        <div class="header">
+            <span>🔌 STATUS: <span id="statusLed" class="status-badge">● ONLINE</span></span>
+            <span>🖥️ WYBRANA OFIARA: <select id="victimSelect" style="background:#0d1128;color:#00ff9d;border:1px solid #00ff9d;"></select></span>
+        </div>
+        <div class="content">
+            <!-- LOGI -->
+            <div id="logsPane" class="tab-pane active-pane">
+                <h3>📋 REJESTR ZDARZEŃ (błędy, status, heartbeat)</h3>
+                <div style="max-height: 70vh; overflow-y: auto;">
+                    <table id="logsTable">
+                        <thead>
+                            <tr><th>Czas</th><th>IP Ofiary</th><th>Typ</th><th>Treść</th></tr>
+                        </thead>
+                        <tbody id="logsBody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <!-- HASŁA -->
+            <div id="passwordsPane" class="tab-pane">
+                <h3>🔑 SKRADZIONE DANE LOGOWANIA</h3>
+                <table id="passTable">
+                    <thead><tr><th>Ofiara (IP/HWID)</th><th>URL/Źródło</th><th>Login</th><th>Hasło</th></tr></thead>
+                    <tbody id="passBody"></tbody>
+                </table>
+            </div>
+            <!-- LISTA OFIAR -->
+            <div id="victimsPane" class="tab-pane">
+                <h3>🎯 ZAINFEKOWANE URZĄDZENIA</h3>
+                <table id="victimTable">
+                    <thead><tr><th>ID</th><th>IP</th><th>HWID</th><th>MAC</th><th>Miejscowość</th><th>Pierwsze połączenie</th></tr></thead>
+                    <tbody id="victimBody"></tbody>
+                </table>
+            </div>
+            <!-- KONSOLA DO KOMEND -->
+            <div id="consolePane" class="tab-pane">
+                <h3>🖥️ ZDALNA KONSOLA (wpisz komendę dla ofiary)</h3>
+                <div class="console-area">
+                    <div class="console-output" id="consoleOutput">
+                        [>] System gotowy. Wybierz ofiarę i wpisz komendę np. "screenshot", "cmd whoami", "download C:\\file.txt"
+                    </div>
+                    <div class="console-input-line">
+                        <span class="console-prefix">$></span>
+                        <input type="text" id="consoleInput" placeholder="wpisz komendę..." autocomplete="off">
+                        <button class="btn-send" id="sendCmd">WYŚLIJ</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ========== SYMULACJA DANYCH (do testów, docelowo API) ==========
+    let fakeLogs = [
+        { time: "2025-01-21 14:32:10", ip: "192.168.1.45", type: "HEARTBEAT", msg: "ping ok" },
+        { time: "2025-01-21 14:31:02", ip: "192.168.1.45", type: "ERROR", msg: "Próba otwarcia chrome.exe nieudana" },
+        { time: "2025-01-21 14:30:15", ip: "89.64.12.78", type: "START", msg: "Wirus uruchomiony, replikacja OK" }
+    ];
+    let fakePasswords = [
+        { victim: "192.168.1.45 (HWID: A1B2C3)", url: "https://facebook.com", login: "janek123", pass: "Haslo123" },
+        { victim: "89.64.12.78 (HWID: X9Y8Z7)", url: "gmail.com", login: "kowalski", pass: "TajneHaslo" }
+    ];
+    let fakeVictims = [
+        { id: "V001", ip: "192.168.1.45", hwid: "A1B2C3-D4E5", mac: "AA:BB:CC:DD:EE:FF", location: "Warszawa, Polska", firstSeen: "2025-01-21 14:30:00" },
+        { id: "V002", ip: "89.64.12.78", hwid: "X9Y8Z7-W6V5", mac: "11:22:33:44:55:66", location: "Kraków, Polska", firstSeen: "2025-01-21 14:31:22" }
+    ];
+
+    let currentVictimId = "V001";
+
+    function renderLogs() {
+        let tbody = document.getElementById("logsBody");
+        tbody.innerHTML = "";
+        fakeLogs.forEach(log => {
+            let row = `<tr><td>${log.time}</td><td>${log.ip}</td><td>${log.type}</td><td class="${log.type === 'ERROR' ? 'error-log' : ''}">${log.msg}</td></tr>`;
+            tbody.innerHTML += row;
+        });
+    }
+    function renderPasswords() {
+        let tbody = document.getElementById("passBody");
+        tbody.innerHTML = "";
+        fakePasswords.forEach(p => {
+            tbody.innerHTML += `<tr><td>${p.victim}</td><td>${p.url}</td><td>${p.login}</td><td>${p.pass}</td></tr>`;
+        });
+    }
+    function renderVictims() {
+        let tbody = document.getElementById("victimBody");
+        let select = document.getElementById("victimSelect");
+        tbody.innerHTML = "";
+        select.innerHTML = "";
+        fakeVictims.forEach(v => {
+            tbody.innerHTML += `<tr><td>${v.id}</td><td>${v.ip}</td><td>${v.hwid}</td><td>${v.mac}</td><td>${v.location}</td><td>${v.firstSeen}</td></tr>`;
+            select.innerHTML += `<option value="${v.id}">${v.id} - ${v.ip}</option>`;
+        });
+    }
+
+    // konsola – wysyłanie komendy (symulacja odpowiedzi)
+    function sendCommandToVictim(cmd) {
+        let outputDiv = document.getElementById("consoleOutput");
+        let newLine = `[${new Date().toLocaleTimeString()}] >> Wysłano do ${currentVictimId}: ${cmd}\n`;
+        outputDiv.innerHTML += newLine;
+        outputDiv.scrollTop = outputDiv.scrollHeight;
+
+        // symulacja odpowiedzi (w rzeczywistości fetch do API)
+        setTimeout(() => {
+            let mockResponse = "";
+            if (cmd === "screenshot") mockResponse = "[+] Zrzut ekranu zapisany: screen_"+Date.now()+".png";
+            else if (cmd.startsWith("cmd ")) mockResponse = "Wynik: " + cmd.slice(4) + "\nWindows IP Configuration\n   Host Name . . . . . : PC-OFIARY";
+            else if (cmd === "keylog_start") mockResponse = "[+] Keylogger uruchomiony (klawisze zapisywane)";
+            else if (cmd === "uninstall") mockResponse = "[!] Usuwanie... malware zniknie po restarcie";
+            else mockResponse = "[?] Nieznana komenda lub wykonano: " + cmd;
+            
+            let respLine = `[${new Date().toLocaleTimeString()}] << ODPOWIEDŹ (${currentVictimId}):\n${mockResponse}\n`;
+            outputDiv.innerHTML += respLine;
+            outputDiv.scrollTop = outputDiv.scrollHeight;
+            
+            // dodanie logu do panelu logów
+            fakeLogs.unshift({ time: new Date().toISOString().slice(0,19).replace('T',' '), ip: "target_"+currentVictimId, type: "CMD", msg: "Komenda: "+cmd });
+            renderLogs();
+        }, 300);
+    }
+
+    // przełączanie zakładek
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active-pane'));
+        document.getElementById(tabId+"Pane").classList.add('active-pane');
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelector(`.tab-btn[data-tab="${tabId}"]`).classList.add('active');
+    }
+
+    // pobieranie ofiary z selecta
+    document.getElementById("victimSelect").addEventListener("change", (e) => {
+        currentVictimId = e.target.value;
+        let logMsg = `Przełączono na ofiarę ${currentVictimId}`;
+        document.getElementById("consoleOutput").innerHTML += `\n[SYSTEM] ${logMsg}\n`;
+    });
+
+    // przycisk wysyłania komend
+    document.getElementById("sendCmd").addEventListener("click", () => {
+        let input = document.getElementById("consoleInput");
+        let cmd = input.value.trim();
+        if(cmd === "") return;
+        sendCommandToVictim(cmd);
+        input.value = "";
+    });
+    document.getElementById("consoleInput").addEventListener("keypress", (e) => {
+        if(e.key === "Enter") document.getElementById("sendCmd").click();
+    });
+
+    // eventy do przycisków zakładek
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            switchTab(btn.getAttribute("data-tab"));
+        });
+    });
+
+    // symulacja nowych logów z heartbeat co 20s
+    setInterval(() => {
+        let ips = fakeVictims.map(v => v.ip);
+        let randomIp = ips[Math.floor(Math.random()*ips.length)];
+        fakeLogs.unshift({ time: new Date().toISOString().slice(0,19).replace('T',' '), ip: randomIp, type: "HEARTBEAT", msg: "ping, malware aktywny" });
+        if(fakeLogs.length > 100) fakeLogs.pop();
+        renderLogs();
+    }, 20000);
+
+    // inicjalizacja
+    renderLogs();
+    renderPasswords();
+    renderVictims();
+</script>
+</body>
+</html>
